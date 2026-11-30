@@ -295,7 +295,7 @@ LOCALES_EXCLUIDOS = [
     'Local_Test',
     'Modulo 1', 'Modulo 2', 'Modulo 3', 'Modulo 4',
     'Eventos Polo', 'Fabric Dique', 'Imagina Bocha Cumpleaños',
-    'Imagina Bocha Web', 'Catering NG', 'Blue Horse',
+    'Imagina Bocha Web', 'Catering NG',
     'Parrilla Take Away', 'Heladeria AT Love', 'Nomade', 'Polo House',
 ]
 # y locales con 'Recital' en el nombre (LIKE '%Recital%')

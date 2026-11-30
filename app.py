@@ -14255,7 +14255,6 @@ def api_panel_control_grid():
             'Imagina Bocha Cumpleaños',
             'Imagina Bocha Web',
             'Catering NG',
-            'Blue Horse',
             'Parrilla Take Away',
             'Heladeria AT Love',
             'Nomade',
