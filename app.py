@@ -11554,18 +11554,21 @@ def estado_local():
         # Cerrado = existe registro con estado=0
         # Abierto = no existe registro, o existe con estado=1 (reabierto por soporte)
         cur.execute("""
-            SELECT COUNT(*)
+            SELECT closed_by, closed_at
             FROM cierres_locales
             WHERE local=%s AND fecha=%s AND estado=0
+            ORDER BY closed_at DESC
+            LIMIT 1
         """, (local, fecha_normalizada))
         row = cur.fetchone()
-        count = row[0] if row else 0
 
-        estado = 0 if count > 0 else 1
+        estado = 0 if row else 1
+        cerrado_por = (row[0] if row else None) or None
+        cerrado_en = row[1].strftime('%d/%m/%Y %H:%M') if (row and row[1]) else None
 
-        app.logger.info(f"[estado_local] Resultado: count={count}, estado={estado} ({'CERRADO' if estado == 0 else 'ABIERTO'})")
+        app.logger.info(f"[estado_local] Resultado: estado={estado} ({'CERRADO' if estado == 0 else 'ABIERTO'})")
 
-        return jsonify(ok=True, estado=estado)
+        return jsonify(ok=True, estado=estado, cerrado_por=cerrado_por, cerrado_en=cerrado_en)
     finally:
         cur.close(); conn.close()
 

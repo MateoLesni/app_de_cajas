@@ -666,6 +666,17 @@
         btn.disabled = !abierto;
         btn.title = abierto ? "Cerrar el Local del día" : "El local ya está cerrado";
       }
+      const cierreWrap = $("#rl-cierre-info-wrapper");
+      const cierreInfo = $("#rl-cierre-info");
+      if (cierreWrap && cierreInfo) {
+        if (!abierto && (d?.cerrado_en || d?.cerrado_por)) {
+          cierreInfo.textContent = `${d.cerrado_en || "—"} hs por ${d.cerrado_por || "—"}`;
+          cierreWrap.style.display = "";
+        } else {
+          cierreInfo.textContent = "—";
+          cierreWrap.style.display = "none";
+        }
+      }
     } catch (error) {
       console.error('[refreshEstadoLocalBadge] Error:', error);
     }
