@@ -201,7 +201,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       tr.innerHTML = `
-        <td>${formatearFechaISO(t.fecha)}</td>
+        <td>${formatearFechaISO(t.fecha)}${(window.RegistroInfo && t.origen === "bd" && t.id) ? window.RegistroInfo.btn('rappi', t.id) : ''}</td>
         <td>
           <span class="text-transaccion" data-id="${t.id ?? ''}">${t.transaccion}</span>
           <input class="edit-transaccion-bd" data-id="${t.id ?? ''}" type="text" value="${t.transaccion || ''}" style="display:none; width:140px;">

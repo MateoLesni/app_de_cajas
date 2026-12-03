@@ -364,6 +364,13 @@
         img.addEventListener('click', () => openLightbox(it.view_url));
         card.appendChild(img);
 
+        if (window.RegistroInfo && it.id) {
+          const info = document.createElement('div');
+          info.style.cssText = 'position:absolute;top:5px;left:5px;z-index:10;background:rgba(255,255,255,.85);border-radius:999px;line-height:0;padding:1px';
+          info.innerHTML = window.RegistroInfo.btn('adjuntos', it.id);
+          card.appendChild(info);
+        }
+
         // Botón borrar visible solo si CAN_DELETE() === true
         if (CAN_DELETE()) {
           const btnDel = document.createElement('button');

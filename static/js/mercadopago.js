@@ -279,7 +279,7 @@ document.addEventListener("DOMContentLoaded", function () {
       `;
 
       tr.innerHTML = `
-        <td>${formatearFecha(r.fecha)}</td>
+        <td>${formatearFecha(r.fecha)}${(window.RegistroInfo && r.id) ? window.RegistroInfo.btn('mercadopago', r.id) : ''}</td>
 
         <td>
           <span class="text-tipo" data-id="${r.id}">${r.tipo}</span>

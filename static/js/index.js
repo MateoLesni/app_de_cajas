@@ -282,7 +282,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       fila.innerHTML = `
-        <td class="col-fecha">${formatearFecha(r.fecha)}</td>
+        <td class="col-fecha">${formatearFecha(r.fecha)}${(window.RegistroInfo && r.id) ? window.RegistroInfo.btn('remesas', r.id) : ''}</td>
         <td class="col-nro-remesa" data-field="nro_remesa">${r.nro_remesa ?? ""}</td>
         <td class="col-precinto" data-field="precinto">${r.precinto ?? ""}</td>
         <td class="col-monto" data-field="monto">${montoDisplay}</td>

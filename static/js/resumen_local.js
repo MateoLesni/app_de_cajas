@@ -228,7 +228,7 @@
           let display = formatZDisplay(it);
           if (it.sernr_oppen) display += ` (N\u00b0 Oppen: ${it.sernr_oppen})`;
           const tdName = document.createElement("td");
-          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display);
+          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display); addRegistroInfo(tdName, it);
           const tdAmt = document.createElement("td");
           const amtTxt = money(it?.monto ?? 0);
           tdAmt.className = "r"; tdAmt.textContent = amtTxt; tdAmt.dataset.copy = amtTxt; addCopyButton(tdAmt, () => amtTxt);
@@ -257,7 +257,7 @@
           let display = formatZDisplay(it);
           if (it.sernr_oppen) display += ` (N\u00b0 Oppen: ${it.sernr_oppen})`;
           const tdName = document.createElement("td");
-          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display);
+          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display); addRegistroInfo(tdName, it);
           const tdAmt = document.createElement("td");
           const amtTxt = money(it?.monto ?? 0);
           tdAmt.className = "r"; tdAmt.textContent = amtTxt; tdAmt.dataset.copy = amtTxt; addCopyButton(tdAmt, () => amtTxt);
@@ -286,7 +286,7 @@
           let display = formatZDisplay(it);
           if (it.sernr_oppen) display += ` (N\u00b0 Oppen: ${it.sernr_oppen})`;
           const tdName = document.createElement("td");
-          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display);
+          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display); addRegistroInfo(tdName, it);
           const tdAmt = document.createElement("td");
           const amtTxt = money(it?.monto ?? 0);
           tdAmt.className = "r"; tdAmt.textContent = amtTxt; tdAmt.dataset.copy = amtTxt; addCopyButton(tdAmt, () => amtTxt);
@@ -389,7 +389,7 @@
           if (it.sernr_oppen) display += ` (N° Oppen: ${it.sernr_oppen})`;
           if (it.cliente) display += ` - ${it.cliente}`;
           const tdName = document.createElement("td");
-          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display);
+          tdName.textContent = display; tdName.dataset.copy = display; addCopyButton(tdName, () => display); addRegistroInfo(tdName, it);
           const tdAmt = document.createElement("td");
           const amtTxt = money(it?.monto ?? 0);
           tdAmt.className = "r"; tdAmt.textContent = amtTxt; tdAmt.dataset.copy = amtTxt; addCopyButton(tdAmt, () => amtTxt);
@@ -416,7 +416,8 @@
           const comentario = item.comentario || '-';
           const caja = item.caja || '-';
           const monto = money(Number(item.monto || 0));
-          html += `<tr><td>${comentario} (Caja: ${caja})</td><td class="r">${monto}</td></tr>`;
+          const info = (window.RegistroInfo && item.id) ? window.RegistroInfo.btn('anticipos', item.id) : '';
+          html += `<tr><td>${comentario} (Caja: ${caja})${info}</td><td class="r">${monto}</td></tr>`;
         });
         html += `<tr class="sl-total"><td>Total Anticipos</td><td class="r">${money(Number(ant.total ?? 0))}</td></tr>`;
         anticiposDetalleTable.innerHTML = html;
@@ -743,6 +744,11 @@
     pill.onclick = downloadAll;
   }
 
+  function addRegistroInfo(td, it) {
+    if (!window.RegistroInfo || !it || !it.id) return;
+    td.insertAdjacentHTML("beforeend", window.RegistroInfo.btn(it.tabla || "facturas", it.id));
+  }
+
   function buildThumbCard(it) {
     const card = document.createElement("div"); card.className = "thumb";
     const top = document.createElement("div"); top.className = "thumb-top";
@@ -755,6 +761,7 @@
     actions.appendChild(bZoom); actions.appendChild(bDown);
     top.appendChild(img); top.appendChild(actions);
     const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = it.name || "—";
+    if (window.RegistroInfo && it.id) meta.insertAdjacentHTML("beforeend", window.RegistroInfo.btn("adjuntos", it.id));
     card.appendChild(top); card.appendChild(meta); card.appendChild(fallback);
     card.addEventListener("click", () => openModal(it));
     return card;
@@ -1274,7 +1281,7 @@
 
           tr.innerHTML = `
             <td>${fechaEvento}</td>
-            <td>${anticipo.cliente || '-'}</td>
+            <td>${anticipo.cliente || '-'}${(window.RegistroInfo && anticipo.id) ? window.RegistroInfo.btn('anticipos', anticipo.id) : ''}</td>
             <td>${anticipo.medio_pago || '-'}</td>
             <td class="r">$ ${importeARS.toLocaleString('es-AR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td>${estadoBadge}</td>
@@ -1349,6 +1356,7 @@
       const tdRemesa = document.createElement('td');
       tdRemesa.style.textAlign = 'center';
       tdRemesa.textContent = remesa.nro_remesa || '—';
+      if (window.RegistroInfo && remesa.id) tdRemesa.insertAdjacentHTML('beforeend', window.RegistroInfo.btn('remesas', remesa.id));
       tr.appendChild(tdRemesa);
 
       // Nro Precinto

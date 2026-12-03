@@ -410,7 +410,7 @@ document.addEventListener("DOMContentLoaded", function () {
           if (auditado) tr.classList.add("lote-auditado");
 
           tr.innerHTML = `
-            <td>${tarjetaName}</td>
+            <td>${tarjetaName}${(window.RegistroInfo && r.id) ? window.RegistroInfo.btn('tarjetas', r.id) : ''}</td>
             <td>${(terminal || '—')} / ${(lote || '—')}</td>
 
             <td class="montos">

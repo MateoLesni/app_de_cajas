@@ -603,7 +603,8 @@ def login_required(view):
             'api_medios_anticipos_activos',  # Todos los usuarios de anticipos
             # Endpoints de gestión de anticipos
             'obtener_adjunto_anticipo',  # Ver comprobantes de anticipos
-            'eliminar_anticipo_recibido'  # Eliminar anticipos (nivel 4+)
+            'eliminar_anticipo_recibido',  # Eliminar anticipos (nivel 4+)
+            'api_registro_info',
         ]
 
         # Rutas permitidas para usuario de Reportería (rol 'reporteria', nivel 9)
@@ -675,6 +676,7 @@ def login_required(view):
             'auditoria.auditoria_locales',
             'files.view_item',
             'files.download_item',
+            'api_registro_info',
         ]
         if (user_role in ('reporte_bk', 'gestion_ng')
                 and current_endpoint not in allowed_endpoints_reporte_bk
@@ -7640,7 +7642,7 @@ def api_resumen_local():
             try:
                 cur.execute(
                     f"""
-                    SELECT punto_venta, nro_factura, monto, sernr_oppen
+                    SELECT punto_venta, nro_factura, monto, sernr_oppen, id
                     FROM {T_FACTURAS}
                     WHERE DATE(fecha)=%s AND local=%s AND tipo=%s
                     ORDER BY punto_venta, nro_factura
@@ -7655,12 +7657,16 @@ def api_resumen_local():
                         nro = r.get('nro_factura')
                         monto = float(r.get('monto') or 0)
                         sernr = r.get('sernr_oppen')
+                        rid = r.get('id')
                     else:
                         pv = r[0]
                         nro = r[1]
                         monto = float(r[2] or 0)
                         sernr = r[3] if len(r) > 3 else None
+                        rid = r[4] if len(r) > 4 else None
                     item = {
+                        "id": rid,
+                        "tabla": "facturas",
                         "pv": str(pv) if pv is not None else "0",
                         "punto_venta": str(pv) if pv is not None else "0",
                         "nro_factura": str(nro),
@@ -7709,6 +7715,8 @@ def api_resumen_local():
                     pv = r.get('punto_venta') or 1
                     nro = r.get('nro_comanda') or r.get('id')
                     cta_cte_nuevas_items.append({
+                        "id": r.get('id'),
+                        "tabla": "cuentas_corrientes",
                         "pv": str(pv),
                         "punto_venta": str(pv),
                         "nro_factura": str(nro),
@@ -7721,6 +7729,8 @@ def api_resumen_local():
                     pv = r[4] or 1
                     nro = r[3] or r[0]
                     cta_cte_nuevas_items.append({
+                        "id": r[0],
+                        "tabla": "cuentas_corrientes",
                         "pv": str(pv),
                         "punto_venta": str(pv),
                         "nro_factura": str(nro),
@@ -7949,7 +7959,7 @@ def _fetch_ventas_z_dyn(cur, fecha, local, table_name="ventas_z_trns", tipo='Z')
                 try:
                     cur.execute(
                         f"""
-                        SELECT {pvcol} AS pv, {ncol} AS znum, COALESCE(SUM({mcol}),0) AS total
+                        SELECT {pvcol} AS pv, {ncol} AS znum, COALESCE(SUM({mcol}),0) AS total, MIN(id) AS rid
                         FROM {table_name}
                         WHERE DATE(fecha)=%s AND local=%s AND tipo=%s
                         GROUP BY {pvcol}, {ncol}
@@ -7965,11 +7975,14 @@ def _fetch_ventas_z_dyn(cur, fecha, local, table_name="ventas_z_trns", tipo='Z')
                             pv = r.get('pv')
                             nz = r.get('znum')
                             monto = float(r.get('total') or 0)
+                            rid = r.get('rid')
                         else:
                             pv = r[0]
                             nz = r[1]
                             monto = float(r[2] or 0)
+                            rid = r[3] if len(r) > 3 else None
                         item = {
+                            "id": rid,
                             "pv": str(pv) if pv is not None else "0",
                             "punto_venta": str(pv) if pv is not None else "0",
                             "numero_z": str(nz),
@@ -11589,6 +11602,144 @@ def estado_local():
         app.logger.info(f"[estado_local] Resultado: estado={estado} ({'CERRADO' if estado == 0 else 'ABIERTO'})")
 
         return jsonify(ok=True, estado=estado, cerrado_por=cerrado_por, cerrado_en=cerrado_en)
+    finally:
+        cur.close(); conn.close()
+
+
+# ===== Info de carga por registro (icono "i" en cada registro) =====
+# clave -> (tabla, columna de alta, columna de usuario que cargo, la columna de alta se pisa al editar)
+REGISTRO_INFO_TABLAS = {
+    'remesas':            ('remesas_trns', 'fecha_creacion', 'usuario', False),
+    'tarjetas':           ('tarjetas_trns', 'fecha_creacion', 'usuario', False),
+    'mercadopago':        ('mercadopago_trns', 'fecha_carga', 'usuario', False),
+    'rappi':              ('rappi_trns', 'fecha_carga', 'usuario', True),
+    'pedidosya':          ('pedidosya_trns', 'fecha_carga', 'usuario', True),
+    'gastos':             ('gastos_trns', 'created_at', 'usuario', False),
+    'ventas':             ('ventas_trns', 'fecha_carga', 'usuario', False),
+    'facturas':           ('facturas_trns', 'created_at', 'usuario', False),
+    'cuentas_corrientes': ('cuentas_corrientes_trns', 'created_at', 'usuario', False),
+    'anticipos':          ('anticipos_recibidos', 'created_at', 'created_by', False),
+    'anticipos_consumo':  ('anticipos_estados_caja', 'timestamp_accion', 'usuario', False),
+    'adjuntos':           ('imagenes_adjuntos', 'subido_en', 'subido_por', False),
+}
+_REGISTRO_INFO_POR_TABLA = {v[0]: k for k, v in REGISTRO_INFO_TABLAS.items()}
+_REGISTRO_INFO_CAMPOS_RUIDO = {'ult_mod', 'updated_at', 'update_by', 'updated_by', 'fecha_carga', 'usuario', 'id'}
+
+
+def _registro_info_puede_ver(clave, row):
+    local = row.get('local')
+    role = (session.get('role') or '').lower()
+    lvl = get_user_level()
+    if role in ('reporte_bk', 'gestion_ng'):
+        return clave == 'anticipos'
+    if lvl in (4, 6):
+        es_anticipo = clave == 'anticipos' or (
+            clave == 'adjuntos' and str(row.get('entity_type') or '').startswith('anticipo'))
+        return es_anticipo and can_user_access_local_for_anticipos(local)
+    if lvl >= 3:
+        return True
+    propios = set(session.get('available_locales') or [])
+    if session.get('local'):
+        propios.add(session.get('local'))
+    return local in propios
+
+
+def _registro_info_iguales(a, b):
+    try:
+        return abs(float(a) - float(b)) < 0.005
+    except (TypeError, ValueError):
+        return str(a if a is not None else '').strip() == str(b if b is not None else '').strip()
+
+
+@app.get('/api/registro_info')
+@login_required
+def api_registro_info():
+    clave = (request.args.get('tabla') or '').strip()
+    clave = _REGISTRO_INFO_POR_TABLA.get(clave, clave)
+    conf = REGISTRO_INFO_TABLAS.get(clave)
+    raw_id = (request.args.get('id') or '').strip()
+    # Las imagenes se identifican en pantalla por su ruta en GCS (gcs_path), no por el id numerico.
+    por_ruta = clave == 'adjuntos' and raw_id and not raw_id.isdigit()
+    rid = int(raw_id) if raw_id.isdigit() else 0
+    if not conf or (rid <= 0 and not por_ruta):
+        return jsonify(success=False, msg='Parámetros inválidos'), 400
+    tabla, col_alta, col_usuario, alta_se_pisa = conf
+
+    conn = get_db_connection()
+    cur = conn.cursor(dictionary=True)
+    try:
+        if por_ruta:
+            cur.execute("SELECT * FROM imagenes_adjuntos WHERE gcs_path = %s ORDER BY id LIMIT 1", (raw_id,))
+        else:
+            cur.execute(f"SELECT * FROM {tabla} WHERE id = %s", (rid,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify(success=False, msg='No hay datos de carga para este registro'), 404
+        rid = row['id']
+        if not _registro_info_puede_ver(clave, row):
+            return jsonify(success=False, msg='Sin acceso a este registro'), 403
+
+        cur.execute("""
+            SELECT fecha_hora, usuario, accion, datos_anteriores, datos_cambios, descripcion
+            FROM auditoria
+            WHERE registro_id = %s AND tabla = %s
+            ORDER BY fecha_hora, id
+        """, (rid, tabla))
+        logs = cur.fetchall()
+
+        def _json(v):
+            if not v:
+                return {}
+            try:
+                return json.loads(v) if isinstance(v, str) else (v or {})
+            except Exception:
+                return {}
+
+        # El usuario de la fila puede pisarse al editar (ej. ventas_trns) y en rappi/pedidosya la
+        # fecha de carga tiene ON UPDATE: el alta real sale del INSERT o del estado previo al 1er cambio.
+        cargado_en = row.get(col_alta)
+        cargado_por = row.get(col_usuario)
+        alta_log = next((l for l in logs if l['accion'] == 'INSERT'), None)
+        primer_cambio = next((l for l in logs if l['accion'] != 'INSERT'), None)
+        if alta_log:
+            cargado_por = alta_log['usuario'] or cargado_por
+            if alta_se_pisa:
+                cargado_en = alta_log['fecha_hora']
+        elif primer_cambio:
+            antes = _json(primer_cambio['datos_anteriores'])
+            cargado_por = antes.get(col_usuario) or cargado_por
+            if alta_se_pisa:
+                cargado_en = antes.get(col_alta) or cargado_en
+
+        historial = []
+        for l in logs:
+            if l['accion'] == 'INSERT':
+                continue
+            cambios = []
+            for campo, v in _json(l['datos_cambios']).items():
+                if campo in _REGISTRO_INFO_CAMPOS_RUIDO or not isinstance(v, dict):
+                    continue
+                if _registro_info_iguales(v.get('anterior'), v.get('nuevo')):
+                    continue
+                cambios.append({'campo': campo, 'anterior': v.get('anterior'), 'nuevo': v.get('nuevo')})
+            if l['accion'] == 'UPDATE' and not cambios:
+                continue
+            historial.append({
+                'fecha_hora': l['fecha_hora'],
+                'usuario': l['usuario'],
+                'accion': l['accion'],
+                'cambios': cambios,
+                'descripcion': l['descripcion'] if not cambios else None,
+            })
+
+        return jsonify(
+            success=True,
+            tabla=clave,
+            id=rid,
+            cargado_en=cargado_en,
+            cargado_por=cargado_por,
+            historial=historial,
+        )
     finally:
         cur.close(); conn.close()
 

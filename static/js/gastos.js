@@ -259,7 +259,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       tr.innerHTML = `
-        <td>${formatearFechaISO(g.fecha)}</td>
+        <td>${formatearFechaISO(g.fecha)}${(window.RegistroInfo && g.origen === "bd" && g.id) ? window.RegistroInfo.btn('gastos', g.id) : ''}</td>
         <td>
           <span class="text-tipo" data-id="${g.id ?? ''}">${getDescripcionGasto(g.tipo) || "-"}</span>
           ${selectTipos}

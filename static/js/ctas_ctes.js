@@ -188,7 +188,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <td class="td-punto-venta" data-value="${cc.punto_venta || ''}">${cc.punto_venta || '-'}</td>
         <td class="td-nro-comanda" data-value="${cc.nro_comanda || ''}">${cc.nro_comanda || '-'}</td>
         <td class="td-sernr-oppen">${sernrOppen}</td>
-        <td class="td-usuario">${cc.usuario || '-'}</td>
+        <td class="td-usuario">${cc.usuario || '-'}${(window.RegistroInfo && cc.id) ? window.RegistroInfo.btn('cuentas_corrientes', cc.id) : ''}</td>
         <td class="td-acciones">
           ${editable ? `
             <button type="button" class="btn-editar-bd" data-id="${cc.id}">✏️</button>

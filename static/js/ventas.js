@@ -246,7 +246,7 @@
       const fechaStr=normalizeDateLike(_bdBase.fecha,fecha);
       const puede=canActUI();
       tr.innerHTML = `
-        <td>${fechaStr||''}</td>
+        <td>${fechaStr||''}${(window.RegistroInfo && _bdBase.id) ? window.RegistroInfo.btn('ventas', _bdBase.id) : ''}</td>
         <td>
           <span class="base-text">${formatMoneda(_bdBase.venta_total||0)}</span>
           <input class="base-edit" type="text" style="display:none;width:120px" value="${String(_bdBase.venta_total??0).replace('.',',')}">
@@ -271,7 +271,7 @@
       const tr=document.createElement('tr'); tr.className='row-ok';
       const fechaStr=normalizeDateLike(row.fecha,fecha);
       tr.innerHTML = `
-        <td>${fechaStr||''}</td>
+        <td>${fechaStr||''}${(window.RegistroInfo && row.id) ? window.RegistroInfo.btn('facturas', row.id) : ''}</td>
         <td><span class="f-text-tipo">${row.tipo||''}</span></td>
         <td>
           <span class="f-text-pv">${row.punto_venta||''}</span>
@@ -407,7 +407,7 @@
     const facRows =toArray(facJson);
 
     const b0 = baseRows[0] || null;
-    _bdBase = b0 ? { fecha:normalizeDateLike(b0.fecha,fecha), caja:b0.caja, venta_total:Number(b0.venta_total||b0.venta_total_sistema||0) } : null;
+    _bdBase = b0 ? { id:b0.id, fecha:normalizeDateLike(b0.fecha,fecha), caja:b0.caja, venta_total:Number(b0.venta_total||b0.venta_total_sistema||0) } : null;
 
     _bdFact = facRows.map(r=>({
       id:r.id,
@@ -435,7 +435,7 @@
       const toArray=(x)=>Array.isArray(x)?x:(x?.datos||[]);
       const baseRows=toArray(b), facRows=toArray(f);
       const b0=baseRows[0]||null;
-      _bdBase = b0 ? { fecha:normalizeDateLike(b0.fecha,fecha), caja:b0.caja, venta_total:Number(b0.venta_total||b0.venta_total_sistema||0) } : null;
+      _bdBase = b0 ? { id:b0.id, fecha:normalizeDateLike(b0.fecha,fecha), caja:b0.caja, venta_total:Number(b0.venta_total||b0.venta_total_sistema||0) } : null;
       _bdFact = facRows.map(r=>({
         id:r.id, fecha:normalizeDateLike(r.fecha,fecha), caja:r.caja,
         tipo:(r.tipo||'').toUpperCase(), punto_venta:r.punto_venta,

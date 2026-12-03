@@ -416,7 +416,7 @@ document.addEventListener("DOMContentLoaded", function () {
           <div class="anticipo-card">
             <div class="anticipo-card-header">
               <div>
-                <div class="anticipo-cliente">${a.cliente}</div>
+                <div class="anticipo-cliente">${a.cliente}${(window.RegistroInfo && a.id) ? window.RegistroInfo.btn('anticipos', a.id) : ''}</div>
                 ${a.created_by ? `<div class="anticipo-detail">Cargado por: <strong>${a.created_by}</strong></div>` : ''}
                 <div class="anticipo-detail">Fecha de evento: ${formatDate(a.fecha_evento)}</div>
                 <div class="anticipo-detail">Fecha de pago: ${formatDate(a.fecha_pago)}</div>
@@ -460,7 +460,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       anticiposConsumidos.forEach(a => {
         htmlConsumidos += '<tr>';
-        htmlConsumidos += `<td><strong>${a.cliente}</strong></td>`;
+        htmlConsumidos += `<td><strong>${a.cliente}</strong>${(window.RegistroInfo && a.id) ? window.RegistroInfo.btn('anticipos_consumo', a.id) : ''}</td>`;
         htmlConsumidos += `<td>${formatDate(a.fecha_pago)}</td>`;
         htmlConsumidos += `<td style="text-align:right; font-weight:600;">
           ${a.divisa !== 'ARS' && a.cotizacion_divisa ? `
