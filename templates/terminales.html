@@ -220,9 +220,11 @@
       function fmtDate(s) {
         if (!s) return "";
         try {
+          const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
+          if (m) return `${m[3]}/${m[2]}/${m[1]}, ${m[4]}:${m[5]}${m[6] ? ":" + m[6] : ""}`;
           const d = new Date(s);
           if (isNaN(d.getTime())) return s;
-          return d.toLocaleString("es-AR");
+          return d.toLocaleString("es-AR", { timeZone: "UTC" });
         } catch {
           return s;
         }

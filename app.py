@@ -32,6 +32,11 @@ import concurrent.futures
 from datetime import timedelta
 import random
 
+# Todo horario que la app genere o guarde es hora argentina (Cloud Run corre en UTC).
+os.environ["TZ"] = "America/Argentina/Buenos_Aires"
+if hasattr(time, "tzset"):
+    time.tzset()
+
 # Importar módulo de seguridad de tesorería
 from modules.tesoreria_security import (
     init_security,
@@ -54,7 +59,22 @@ from modules.tesoreria_security import (
 
 app = Flask(__name__)
 
+from flask.json.provider import DefaultJSONProvider
 
+
+class _JSONProviderAR(DefaultJSONProvider):
+    # Flask serializa datetime como "Wed, 03 Dec 2026 17:20:53 GMT", pero los valores de la BD
+    # ya son hora argentina: el navegador les restaba 3 horas. Se mandan como "YYYY-MM-DD HH:MM:SS".
+    @staticmethod
+    def default(o):
+        if isinstance(o, datetime):
+            if o.tzinfo is not None:
+                o = o.astimezone(pytz.timezone("America/Argentina/Buenos_Aires")).replace(tzinfo=None)
+            return o.strftime("%Y-%m-%d %H:%M:%S")
+        return DefaultJSONProvider.default(o)
+
+
+app.json = _JSONProviderAR(app)
 
 
 

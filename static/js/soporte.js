@@ -107,7 +107,7 @@
       const ai = data.auditoria_info || {};
       html += '<span class="estado-badge estado-auditado">AUDITADO</span>';
       if (ai.auditado_por) html += '<p class="estado-info">Auditado por: <strong>' + esc(ai.auditado_por) + '</strong></p>';
-      if (ai.fecha_auditoria) html += '<p class="estado-info">Fecha: ' + esc(ai.fecha_auditoria) + '</p>';
+      if (ai.fecha_auditoria) html += '<p class="estado-info">Fecha: ' + formatFechaHora(ai.fecha_auditoria) + '</p>';
       if (ai.observaciones) html += '<p class="estado-info">Observaciones: ' + esc(ai.observaciones) + '</p>';
     } else {
       html += '<span class="estado-badge estado-no-auditado">NO AUDITADO</span>';
@@ -119,7 +119,7 @@
       const ci = data.cierre_local || {};
       html += '<span class="estado-badge estado-cerrada">LOCAL CERRADO</span>';
       if (ci.closed_by) html += '<p class="estado-info">Cerrado por: <strong>' + esc(ci.closed_by) + '</strong></p>';
-      if (ci.closed_at) html += '<p class="estado-info">Fecha cierre: ' + esc(ci.closed_at) + '</p>';
+      if (ci.closed_at) html += '<p class="estado-info">Fecha cierre: ' + formatFechaHora(ci.closed_at) + '</p>';
     } else {
       html += '<span class="estado-badge estado-abierta">LOCAL ABIERTO</span>';
     }
@@ -138,7 +138,7 @@
                 '<td><span class="estado-badge ' + (abierta ? 'estado-abierta' : 'estado-cerrada') + '">' +
                   (abierta ? 'ABIERTA' : 'CERRADA') + '</span></td>' +
                 '<td>' + esc(c.cerrada_por || '-') + '</td>' +
-                '<td>' + esc(c.cerrada_en || '-') + '</td>' +
+                '<td>' + formatFechaHora(c.cerrada_en) + '</td>' +
                 '<td>' + esc(c.observacion || '-') + '</td>' +
                 '</tr>';
       });
@@ -430,15 +430,18 @@
     'CREATE_BOX': 'Creacion caja'
   };
 
+  // Los horarios del servidor ya vienen en hora argentina: se muestran tal cual, sin convertir zona.
   function formatFechaHora(val) {
     if (!val) return '-';
     try {
       var s = String(val);
-      // Intentar parsear como Date
+      var m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/);
+      if (m) return m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] + (m[6] ? ':' + m[6] : '');
       var d = new Date(s);
       if (!isNaN(d.getTime())) {
-        return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' }) +
-               ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
+        var p = function (n) { return String(n).padStart(2, '0'); };
+        return p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear() + ' ' +
+               p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ':' + p(d.getUTCSeconds());
       }
       return esc(val);
     } catch (e) { return esc(val); }

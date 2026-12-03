@@ -100,9 +100,10 @@
           `).join('')
         : '<span style="color: #9ca3af; font-size: 13px;">Sin locales asignados</span>';
 
-      const fechaCreado = usuario.created_at
-        ? new Date(usuario.created_at).toLocaleDateString('es-AR')
-        : '-';
+      const mCreado = String(usuario.created_at || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      const fechaCreado = !usuario.created_at
+        ? '-'
+        : (mCreado ? `${mCreado[3]}/${mCreado[2]}/${mCreado[1]}` : new Date(usuario.created_at).toLocaleDateString('es-AR'));
 
       tr.innerHTML = `
         <td>
