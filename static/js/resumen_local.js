@@ -1391,7 +1391,9 @@
       // Estado
       const tdEstado = document.createElement('td');
       tdEstado.style.textAlign = 'center';
-      tdEstado.textContent = remesa.retirada === 1 ? 'Retirada' : 'No Retirada';
+      // retirada es VARCHAR en la BD: llega como "1" (texto), no como numero
+      const esRetirada = ['1', 'si', 'sí'].includes(String(remesa.retirada ?? '').trim().toLowerCase());
+      tdEstado.textContent = esRetirada ? 'Retirada' : 'No Retirada';
       tr.appendChild(tdEstado);
 
       tbody.appendChild(tr);
