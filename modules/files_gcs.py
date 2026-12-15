@@ -531,6 +531,10 @@ def _lvl():
     except Exception:
         return 0
 
+def _local_permitido(local):
+    permitidos = list(session.get("available_locales") or []) + [session.get("local")]
+    return local.lower() in {(l or "").strip().lower() for l in permitidos if l}
+
 def _norm_fecha_str(s):
     if isinstance(s, (date, datetime)):
         return s.strftime("%Y-%m-%d")
@@ -558,8 +562,7 @@ def files_summary_media():
 
     # Seguridad por rol
     if _lvl() < 3:
-        ses_local = (session.get("local") or "").strip()
-        if not ses_local or ses_local.lower() != local.lower():
+        if not _local_permitido(local):
             return jsonify(error="No autorizado para el local solicitado"), 403
 
     TAB_ORDER = [
@@ -672,8 +675,7 @@ def download_all_media():
 
     # Seguridad por rol
     if _lvl() < 3:
-        ses_local = (session.get("local") or "").strip()
-        if not ses_local or ses_local.lower() != local.lower():
+        if not _local_permitido(local):
             return jsonify(error="No autorizado para el local solicitado"), 403
 
     conn = _get_db_connection()
