@@ -7148,18 +7148,25 @@ def _get_diferencias_detalle(cur, fecha, local, usar_snap=False):
                 SELECT caja, turno FROM mercadopago_trns WHERE local=%s AND DATE(fecha)=%s
             ) AS todas
             ORDER BY caja, turno
-        """, (local, f, local, f, local, f, local, f))
+        """, (local, f) * 4)
 
-    cajas_turnos = cur.fetchall()
+    def _par(ct):
+        return (ct.get('caja'), ct.get('turno')) if isinstance(ct, dict) else (ct[0], ct[1])
 
-    for ct in cajas_turnos:
-        # Manejar tanto diccionarios como tuplas
-        if isinstance(ct, dict):
-            caja = ct.get('caja')
-            turno = ct.get('turno')
-        else:
-            caja = ct[0]
-            turno = ct[1]
+    cajas_turnos = [_par(ct) for ct in cur.fetchall()]
+    vistos = {(str(c).lower(), str(t).lower()) for c, t in cajas_turnos}
+    for sql_extra in (
+        "SELECT DISTINCT caja, turno FROM anticipos_estados_caja WHERE local=%s AND DATE(fecha)=%s AND estado='consumido'",
+        "SELECT DISTINCT caja, turno FROM cuentas_corrientes_trns WHERE local=%s AND DATE(fecha)=%s AND estado='ok'",
+    ):
+        cur.execute(sql_extra, (local, f))
+        for ct in cur.fetchall():
+            c, t = _par(ct)
+            if c and t and (str(c).lower(), str(t).lower()) not in vistos:
+                vistos.add((str(c).lower(), str(t).lower()))
+                cajas_turnos.append((c, t))
+
+    for caja, turno in cajas_turnos:
 
         # Calcular venta_total para esta caja/turno
         if usar_snap:
@@ -7181,27 +7188,16 @@ def _get_diferencias_detalle(cur, fecha, local, usar_snap=False):
         # Calcular total_cobrado (efectivo + tarjeta + mp + rappi + pedidosya + cuenta_cte + gastos)
         total_cobrado = 0.0
 
-        # Efectivo (remesas) - usar total_conversion para USD
-        # Excluir remesas creadas por anticipos (origen_anticipo_id NOT NULL)
-        if usar_snap:
-            cur.execute("""
-                SELECT COALESCE(SUM(
-                    CASE
-                        WHEN divisa = 'USD' AND total_conversion IS NOT NULL THEN total_conversion
-                        ELSE monto
-                    END
-                ),0) FROM snap_remesas WHERE DATE(fecha)=%s AND local=%s AND caja=%s AND turno=%s
-            """, (f, local, caja, turno))
-        else:
-            cur.execute("""
-                SELECT COALESCE(SUM(
-                    CASE
-                        WHEN divisa = 'USD' AND total_conversion IS NOT NULL THEN total_conversion
-                        ELSE monto
-                    END
-                ),0) FROM remesas_trns WHERE DATE(fecha)=%s AND local=%s AND caja=%s AND turno=%s
-                  AND (origen_anticipo_id IS NULL)
-            """, (f, local, caja, turno))
+        # Efectivo: siempre de remesas_trns y sin las remesas espejo de anticipos, igual que el total global
+        cur.execute("""
+            SELECT COALESCE(SUM(
+                CASE
+                    WHEN divisa = 'USD' AND total_conversion IS NOT NULL THEN total_conversion
+                    ELSE monto
+                END
+            ),0) FROM remesas_trns WHERE DATE(fecha)=%s AND local=%s AND caja=%s AND turno=%s
+              AND (origen_anticipo_id IS NULL)
+        """, (f, local, caja, turno))
         row = cur.fetchone()
         total_cobrado += float(_extract_first_value(row) or 0.0) if row else 0.0
 
@@ -7245,13 +7241,9 @@ def _get_diferencias_detalle(cur, fecha, local, usar_snap=False):
         row = cur.fetchone()
         cc_viejas = float(_extract_first_value(row) or 0.0) if row else 0.0
 
-        # Nuevo sistema de cuentas corrientes (solo en facturas_trns, no hay snap aún)
-        if not usar_snap:
-            cur.execute("SELECT COALESCE(SUM(monto),0) FROM cuentas_corrientes_trns WHERE DATE(fecha)=%s AND local=%s AND caja=%s AND turno=%s AND estado='ok'", (f, local, caja, turno))
-            row = cur.fetchone()
-            cc_nuevas = float(_extract_first_value(row) or 0.0) if row else 0.0
-        else:
-            cc_nuevas = 0.0
+        cur.execute("SELECT COALESCE(SUM(monto),0) FROM cuentas_corrientes_trns WHERE DATE(fecha)=%s AND local=%s AND caja=%s AND turno=%s AND estado='ok'", (f, local, caja, turno))
+        row = cur.fetchone()
+        cc_nuevas = float(_extract_first_value(row) or 0.0) if row else 0.0
 
         total_cobrado += cc_viejas + cc_nuevas
 
