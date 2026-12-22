@@ -14,6 +14,7 @@ import logging
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional, Tuple
 import random
+import time
 
 # Configurar logger
 logger = logging.getLogger(__name__)
@@ -179,14 +180,23 @@ class OppenClient:
 
         try:
             logger.info("🔐 Autenticando en Oppen API...")
-            response = self.session.post(
-                url,
-                json={
-                    "username": self.USERNAME,
-                    "password": self.PASSWORD
-                },
-                timeout=10
-            )
+            intentos = 3
+            for intento in range(1, intentos + 1):
+                try:
+                    response = self.session.post(
+                        url,
+                        json={
+                            "username": self.USERNAME,
+                            "password": self.PASSWORD
+                        },
+                        timeout=10
+                    )
+                    break
+                except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+                    if intento == intentos:
+                        raise
+                    print(f"⚠️ Oppen: fallo de conexion en autenticacion (intento {intento}/{intentos}): {e}")
+                    time.sleep(1.5 * intento)
 
             if response.status_code == 200:
                 data = response.json()
@@ -867,12 +877,13 @@ ANTICIPOS_PAYMODE_DEFAULT = "INTERC"
 # Cliente (CustCode) de los recibos de caja por local: mismo mapeo para facturas y recibo.
 RECIBO_CUSTCODE_LOCAL = {'Tostado': 'CUIT0', 'Milvidas': 'ZT11111',
                          'Cruza Polo': 'ZT11111', 'Cruza Recoleta': 'CUIT0',
-                         'Alma Esmeralda': 'CUIT0'}
+                         'Alma Esmeralda': 'CUIT0', 'La Mala': 'CUIT0'}
 
 # Cliente de los ANTICIPOS por local. Ojo: Oppen solo deja consumir un anticipo en un
 # recibo del MISMO cliente (ONACCOUNTWRONGCUSTOMERSUPPLIER), por eso el recibo de caja
 # solo consume los anticipos cuyo cliente coincide con el suyo.
-ANTICIPOS_CUSTCODE_FIJO = {'Cruza Polo': 'ZT11111', 'Cruza Recoleta': 'CUIT0', 'Alma Esmeralda': 'CUIT0'}
+ANTICIPOS_CUSTCODE_FIJO = {'Cruza Polo': 'ZT11111', 'Cruza Recoleta': 'CUIT0', 'Alma Esmeralda': 'CUIT0',
+                           'La Mala': 'CUIT0'}
 ANTICIPOS_CUSTCODE_OPCIONES = {'Costa7070': ['ZT11111', 'C00001']}
 
 # Tarjetas que acepta la caja, como medios de pago de anticipos: (nombre visible, clave FP_CODE_MAP).

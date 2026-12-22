@@ -11276,7 +11276,13 @@ def api_marcar_auditado():
                     (resultado_cc or {}).get('exitosas', 0) > 0 or
                     bool((resultado_recibo or {}).get('recibo_creado'))
                 )
-                if algo_creado:
+                facturas_pendientes = (
+                    (resultado_oppen or {}).get('fallidas', 0) > 0 or
+                    not (resultado_oppen or {}).get('success', True)
+                ) and not bool((resultado_recibo or {}).get('recibo_creado'))
+                if algo_creado and facturas_pendientes:
+                    print(f"⚠️ oppen_sync_control: NO se graba el flag para {local} {f}: fallaron facturas y no hay recibo; se puede reintentar auditando de nuevo")
+                if algo_creado and not facturas_pendientes:
                     cur_flag = conn.cursor()
                     cur_flag.execute("""
                         INSERT INTO oppen_sync_control (local, fecha, disparado, primera_ejecucion, usuario)
