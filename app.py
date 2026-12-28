@@ -274,6 +274,9 @@ def is_local_auditado(conn, local: str, fecha) -> bool:
     finally:
         cur.close()
 
+MSG_LOCAL_ABIERTO = "El local está abierto: no se puede modificar información hasta que se cierre."
+
+
 def can_edit(conn, local: str, caja: str, turno: str, fecha, user_level: int) -> bool:
     """
     Reglas:
@@ -296,6 +299,10 @@ def can_edit(conn, local: str, caja: str, turno: str, fecha, user_level: int) ->
 
     # Local abierto: el auditor (3 a 9) solo mira; soporte (10+) sí puede
     if 3 <= user_level < 10:
+        try:
+            g.motivo_no_edit = MSG_LOCAL_ABIERTO
+        except RuntimeError:
+            pass
         return False
 
     # Local abierto: L2 (y soporte) puede modificar aunque la caja esté cerrada
@@ -536,7 +543,7 @@ def require_edit_ctx(fn):
                 elif lvl == 1:
                     motivo = f"🔒 La caja {ctx['caja']} ({ctx['turno']}) está CERRADA para el {ctx['fecha']}. Solo el encargado puede modificarla."
                 elif lvl >= 3:
-                    motivo = f"El local {ctx['local']} todavía está ABIERTO para el {ctx['fecha']}: el auditor solo puede modificar locales cerrados."
+                    motivo = MSG_LOCAL_ABIERTO
         finally:
             conn.close()
         if not ok:
@@ -545,6 +552,20 @@ def require_edit_ctx(fn):
         g.ctx = ctx
         return fn(*a, **k)
     return wrapper
+
+@app.after_request
+def _mensaje_local_abierto(resp):
+    # Si can_edit rechazo a un auditor por local abierto, el mensaje es siempre el mismo
+    motivo = g.get('motivo_no_edit')
+    if motivo and resp.status_code in (403, 409) and resp.is_json:
+        cuerpo = resp.get_json(silent=True)
+        if isinstance(cuerpo, dict):
+            cuerpo['msg'] = motivo
+            if 'error' in cuerpo:
+                cuerpo['error'] = motivo
+            resp.set_data(json.dumps(cuerpo, ensure_ascii=False))
+    return resp
+
 
 def login_required(view):
     @wraps(view)
@@ -5329,7 +5350,7 @@ def _f_check_can_edit_or_409(conn, ctx):
         elif lvl == 2:
             msg = "No puede editar: el local está cerrado"
         elif lvl >= 3:
-            msg = "No puede editar: el local debe estar cerrado para auditar"
+            msg = MSG_LOCAL_ABIERTO
         else:
             msg = "No permitido para tu rol/estado"
         return False, (jsonify(success=False, msg=msg), 409)
