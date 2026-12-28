@@ -127,6 +127,19 @@ Cuando se cierra un local, se snapshotean los datos para preservar la imagen exa
 
 - `imagenes_adjuntos` — `tab` (`'remesas'`, `'ventas_z'`, `'tarjeta'`, `'mercadopago'`, `'rappi'`, `'pedidosya'`, `'gastos'`, `'ctas_ctes'`), `local`, `caja`, `turno`, `fecha`, `entity_type`, `entity_id`, `gcs_path`, `estado` (`'active'` o `'deleted'`)
 
+### Apertura de EF editable
+
+Reemplaza al informe manual "00 - Saldos EFT" (pesos y USD). Un informe por divisa y **fecha de sello**:
+
+- `apef_informes` — `divisa`, `fecha_sello`, período `desde`/`hasta`, `estado` (`abierto` / `enviado`) y `snapshot` (JSON). Abierto se arma en vivo desde BOX; **al enviarlo se congela** y ya no cambia. El siguiente informe arrastra del último ENVIADO: saldo anterior = su saldo a retirar, período = días siguientes a su `hasta`. Solo se puede reabrir si no hay uno posterior enviado
+- `apef_informe_quedan` — remesas tildadas "queda en el local" en ese informe (su suma es el **saldo a retirar**). No se usa la marca `retirada` de BOX porque la operación no la mantiene. Sugerencia inicial: turno noche del último día en `LOCALES_QUEDA_NOCHE` (Ribs Infanta, W Infanta)
+- `apef_informe_locales` — saldo anterior cargado a mano por local (pisa el arrastre; necesario en el primer informe)
+- `apef_informe_rezagadas` — diferencias de días ya enviados (remesa cargada o corregida después) que se eligió sumar al saldo anterior
+- `apef_filas` — correcciones sobre las remesas. Una fila por remesa corregida (`remesa_id`), solo con los campos tocados (**NULL = sin corregir**, se usa el valor de `remesas_trns`). Las filas con `remesa_id` NULL son filas agregadas a mano. `excluida = 1` la saca de los totales. Son globales (no por informe)
+- `apef_auditoria` — un registro por cada cambio (acción, campo, antes, después, usuario, `fecha_hora` con `NOW()`)
+- Cuentas: `total = saldo anterior + efectivo del período`; `AP proyectada = total − saldo a retirar`
+- **`remesas_trns` nunca se modifica desde este informe.** Las tablas se crean solas la primera vez que se abre (`_ensure_tablas`), y están en la migración 23. El PDF se genera en el navegador y lo mandan ellos por WhatsApp
+
 ### Reportería
 
 - `ventas_extras` (creada con migración 09) — local, fecha, monto (puede ser negativo), motivo, usuario, estado (`'activo'` o `'eliminado'`), con campos de auditoría completos (created_at, updated_at, deleted_at, motivos). Usada por el rol `reporteria` (nivel 9) y consumida por un proyecto externo de reportería gerencial
@@ -220,6 +233,7 @@ app_de_cajas/
 ├── modules/
 │   ├── oppen_integration.py        ← cliente API Oppen
 │   ├── tabla_auditoria.py          ← Blueprint /api/tabla_auditoria + /auditoria_sistema
+│   ├── apertura_ef.py              ← /reporteria/apertura-ef + /api/apertura-ef/* (informe editable, nivel 3+; pantalla en apertura_ef.html / apertura_ef.js)
 │   ├── files_gcs.py                ← upload, view, signed URLs de GCS
 │   └── ... (otros helpers)
 ├── templates/                      ← Jinja2 HTML (uno por página, no usan base común)

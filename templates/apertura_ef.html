@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Apertura de EF</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    .apef { padding: 10px 14px 40px; font-size: 13px; color: #1f2937; transition: margin-right .15s; }
+    .layout > main { min-width: 0; }
+    .apef.con-panel { margin-right: calc(440px / var(--ui-scale, 1)); }
+    .apef h1 { font-size: 17px; margin: 0; font-weight: 700; }
+    .apef-barra { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding-bottom: 8px; border-bottom: 1px solid #d1d5db; margin-bottom: 8px; }
+    .apef-barra label { font-size: 12px; color: #4b5563; display: flex; align-items: center; gap: 5px; }
+    .apef input[type=date], .apef input[type=text], .apef input[type=search], .apef select { border: 1px solid #cbd5e1; border-radius: 5px; padding: 4px 6px; font-size: 13px; background: #fff; width: auto; }
+    .apef-btn { border: 1px solid #cbd5e1; background: #fff; border-radius: 5px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; color: #1f2937; white-space: nowrap; }
+    .apef-btn:hover { background: #f1f5f9; }
+    .apef-btn:disabled { opacity: .5; cursor: default; }
+    .apef-btn.pri { background: #166534; border-color: #166534; color: #fff; }
+    .apef-btn.pri:hover { background: #14532d; }
+    .apef-btn.rojo { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+    .apef-seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; }
+    .apef-seg button { border: 0; background: #fff; padding: 5px 12px; cursor: pointer; font-size: 12.5px; }
+    .apef-seg button.on { background: #1f2937; color: #fff; }
+    .apef-estado { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .apef-estado.nuevo { background: #e0e7ff; color: #3730a3; }
+    .apef-estado.abierto { background: #fef3c7; color: #92400e; }
+    .apef-estado.enviado { background: #dcfce7; color: #166534; }
+    .apef-aviso { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; font-size: 12.5px; color: #475569; }
+    .apef-aviso.alerta { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+    .apef-aviso a { color: #1d4ed8; cursor: pointer; text-decoration: underline; }
+    .apef-bloque { border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; margin-bottom: 10px; }
+    .apef-bloque > header { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 600; flex-wrap: wrap; }
+    .apef-bloque > header .esp { flex: 1; }
+    .apef-bloque > header label { font-weight: 400; font-size: 12px; color: #4b5563; display: flex; gap: 4px; align-items: center; }
+    .apef-scroll { overflow: auto; }
+    .apef-grilla-wrap { max-height: 68vh; overflow: auto; outline: none; }
+    table.apef-t { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+    table.apef-t th { background: #1f2937; color: #fff; font-weight: 600; font-size: 12px; padding: 5px 8px; text-align: left; white-space: nowrap; position: sticky; top: -1px; z-index: 2; }
+    table.apef-t td { padding: 4px 8px; border-bottom: 1px solid #eef2f7; border-right: 1px solid #f1f5f9; white-space: nowrap; height: 27px; }
+    table.apef-t td.num, table.apef-t th.num { text-align: right; }
+    table.apef-t td.cen, table.apef-t th.cen { text-align: center; }
+    table.apef-t tr.tot td { font-weight: 700; background: #f1f5f9; border-top: 2px solid #94a3b8; }
+    table.apef-t tr.segsep td { background: #fff; border: 0; height: 10px; padding: 0; }
+    #apefResumen td.loc { cursor: pointer; }
+    #apefResumen td.loc:hover { text-decoration: underline; }
+    #apefResumen tr.filtrado td { background: #eff6ff; }
+    #apefResumen td.sa { cursor: text; }
+    #apefResumen td.sa.manual { background: #fef3c7; }
+    #apefResumen td.sa:hover { box-shadow: inset 0 0 0 1px #94a3b8; }
+    #apefResumen td.cero { color: #cbd5e1; }
+    #apefGrilla td.ed { cursor: cell; }
+    #apefGrilla td.sel { box-shadow: inset 0 0 0 2px #2563eb; }
+    #apefGrilla td.corr { background: #fef3c7; }
+    #apefGrilla td.monto { cursor: pointer; font-weight: 600; }
+    #apefGrilla tr.excl td { color: #9ca3af; text-decoration: line-through; background: #f9fafb; }
+    #apefGrilla tr.excl td.acc { text-decoration: none; }
+    #apefGrilla tr.manual td:first-child { box-shadow: inset 3px 0 0 #7c3aed; }
+    #apefGrilla tr.enpanel td { background-color: #eff6ff; }
+    #apefGrilla td.acc { position: sticky; right: 0; background: #fff; text-align: right; }
+    #apefGrilla td.acc button { border: 0; background: none; cursor: pointer; color: #64748b; padding: 2px 5px; }
+    #apefGrilla td.acc button:hover { color: #111827; }
+    #apefGrilla td input.editor, #apefGrilla td select.editor, #apefResumen td input.editor { width: 100%; min-width: 70px; border: 0; outline: 2px solid #2563eb; padding: 2px 4px; font: inherit; box-sizing: border-box; }
+    .apef-tag { font-size: 10.5px; padding: 1px 5px; border-radius: 4px; background: #ede9fe; color: #5b21b6; margin-left: 4px; }
+    .apef-tag.ant { background: #e0f2fe; color: #075985; }
+    .apef-masivo { display: none; gap: 6px; align-items: center; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 4px 8px; font-weight: 400; font-size: 12.5px; }
+    .apef-masivo.on { display: flex; }
+    .apef-vacio { padding: 26px; text-align: center; color: #64748b; }
+    #apefPanel { position: fixed; top: 0; right: 0; width: 440px; height: 100vh; background: #fff; border-left: 1px solid #cbd5e1; box-shadow: -6px 0 18px rgba(0,0,0,.08); z-index: 40; display: none; flex-direction: column; }
+    #apefPanel.on { display: flex; }
+    #apefPanel header { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; align-items: flex-start; }
+    #apefPanel header .t { flex: 1; font-weight: 700; font-size: 13.5px; }
+    #apefPanel header .t small { display: block; font-weight: 400; color: #64748b; margin-top: 2px; }
+    #apefPanel .cuerpo { overflow: auto; padding: 10px 12px; flex: 1; }
+    #apefPanel table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+    #apefPanel td, #apefPanel th { padding: 3px 6px; border-bottom: 1px solid #eef2f7; text-align: left; }
+    #apefPanel td.num, #apefPanel th.num { text-align: right; }
+    #apefPanel tr.esta td { background: #dbeafe; font-weight: 700; }
+    #apefPanel .img { border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 10px; overflow: hidden; cursor: zoom-in; }
+    #apefPanel .img img { width: 100%; display: block; }
+    #apefPanel .img .pie { font-size: 11.5px; color: #64748b; padding: 4px 8px; background: #f8fafc; }
+    #apefVisor { position: fixed; inset: 0; background: rgba(15,23,42,.92); z-index: 60; display: none; flex-direction: column; }
+    #apefVisor.on { display: flex; }
+    #apefVisor .barra { display: flex; gap: 8px; padding: 8px 12px; color: #fff; align-items: center; }
+    #apefVisor .barra .esp { flex: 1; }
+    #apefVisor .lienzo { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; }
+    #apefVisor img { max-width: 95%; max-height: 95%; transition: transform .12s; }
+    .apef-modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 50; display: none; align-items: flex-start; justify-content: center; padding-top: 6vh; }
+    .apef-modal.on { display: flex; }
+    .apef-modal .caja { background: #fff; border-radius: 10px; width: min(880px, 94vw); max-height: 84vh; display: flex; flex-direction: column; }
+    .apef-modal .caja.chica { width: min(480px, 94vw); }
+    .apef-modal header { padding: 10px 14px; border-bottom: 1px solid #e2e8f0; font-weight: 700; display: flex; }
+    .apef-modal header span { flex: 1; }
+    .apef-modal .cuerpo { padding: 12px 14px; overflow: auto; }
+    .apef-modal footer { padding: 10px 14px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px; }
+    .apef-form { display: grid; grid-template-columns: 130px 1fr; gap: 8px 10px; align-items: center; }
+    .apef-form input, .apef-form select { width: 100% !important; box-sizing: border-box; }
+    #apefToast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 80; display: none; }
+    #apefToast.err { background: #b91c1c; }
+  </style>
+</head>
+<body>
+  <div id="app" class="ui-scale layout">
+    <aside class="sidebar" role="navigation" aria-label="Barra lateral">
+      <div class="sidebar__brand">
+        <div class="brand-mark" aria-hidden="true">NG</div>
+        <div class="brand-meta"><strong>Sistema</strong><span>Gestión de Tesorería</span></div>
+      </div>
+      <nav class="sidebar__nav">
+        <a class="nav-item" href="{{ url_for('index') }}"><span class="nav-dot" aria-hidden="true"></span>Inicio</a>
+        <div class="nav-group is-open">
+          <a href="javascript:void(0)" id="navReportes" class="nav-item nav-toggle is-active" aria-expanded="true">
+            <span class="nav-dot" aria-hidden="true"></span><span>Reportería</span>
+          </a>
+          <div class="nav-sub">
+            <a class="nav-item nav-sub-item is-active" href="{{ url_for('apertura_ef.apertura_ef_page') }}"><span class="nav-dot" aria-hidden="true"></span>Apertura de EF (editable)</a>
+            <a class="nav-item nav-sub-item" href="{{ url_for('reporte_ap_efectivo_page') }}"><span class="nav-dot" aria-hidden="true"></span>AP Efectivo</a>
+            <a class="nav-item nav-sub-item" href="{{ url_for('reporte_ap_efectivo_usd_page') }}"><span class="nav-dot" aria-hidden="true"></span>AP Efectivo USD</a>
+            {% if nivel_usuario >= 4 %}
+            <a class="nav-item nav-sub-item" href="{{ url_for('reporte_resumen_tesoreria_page') }}"><span class="nav-dot" aria-hidden="true"></span>AP Tesorería</a>
+            <a class="nav-item nav-sub-item" href="{{ url_for('reporte_resumen_tesoreria_usd_page') }}"><span class="nav-dot" aria-hidden="true"></span>AP Tesorería USD</a>
+            {% endif %}
+          </div>
+        </div>
+        <div class="sidebar__footer"><a class="nav-ghost" href="{{ url_for('logout') }}">Cerrar Sesión</a></div>
+      </nav>
+    </aside>
+
+    <main class="content-main" role="main">
+      <div class="apef" id="apef">
+        <div class="apef-barra">
+          <h1>Apertura de EF</h1>
+          <div class="apef-seg" id="apefDivisa">
+            <button data-d="ARS" class="on">Pesos</button><button data-d="USD">Dólares</button>
+          </div>
+          <label>Fecha de sello <input type="date" id="apefFecha"></label>
+          <span class="apef-estado nuevo" id="apefEstado">…</span>
+          <label>Remesas del <input type="date" id="apefDesde"> al <input type="date" id="apefHasta">
+            <button class="apef-btn" id="apefPeriodo">Aplicar</button></label>
+          <span style="flex:1"></span>
+          <button class="apef-btn" id="apefActualizar" title="Volver a leer BOX"><i class="fas fa-sync-alt"></i> Actualizar</button>
+          <button class="apef-btn" id="apefCambios"><i class="fas fa-clock-rotate-left"></i> Cambios</button>
+          <button class="apef-btn" id="apefExcel"><i class="fas fa-file-excel"></i> Excel</button>
+          <button class="apef-btn" id="apefPdf"><i class="fas fa-file-pdf"></i> PDF</button>
+          <button class="apef-btn pri" id="apefEnviar"><i class="fas fa-paper-plane"></i> Enviar y descargar PDF</button>
+          <button class="apef-btn" id="apefReabrir" style="display:none"><i class="fas fa-lock-open"></i> Reabrir</button>
+        </div>
+
+        <div id="apefAvisos"></div>
+
+        <section class="apef-bloque">
+          <header>
+            <span id="apefTituloResumen">Saldos EFT</span>
+            <span class="esp"></span>
+            <label><input type="checkbox" id="apefVacios"> Mostrar locales sin movimiento</label>
+          </header>
+          <div class="apef-scroll"><table class="apef-t" id="apefResumen"></table></div>
+        </section>
+
+        <section class="apef-bloque" id="apefRezBloque" style="display:none">
+          <header><span>Cambios después del último envío</span>
+            <span style="font-weight:400;font-size:12px;color:#64748b">Remesas de días ya informados que se cargaron o corrigieron después. Tildá las que haya que sumar al saldo anterior.</span></header>
+          <div class="apef-scroll"><table class="apef-t" id="apefRez"></table></div>
+        </section>
+
+        <section class="apef-bloque">
+          <header>
+            <span>Remesas del período</span>
+            <select id="apefFLocal"><option value="">Todos los locales</option></select>
+            <input type="search" id="apefBuscar" placeholder="Buscar N°, precinto, monto…">
+            <label><input type="checkbox" id="apefSoloCorr"> Solo corregidas</label>
+            <span id="apefCuenta" style="font-weight:400;font-size:12px;color:#64748b"></span>
+            <span class="esp"></span>
+            <div class="apef-masivo" id="apefMasivo">
+              <b id="apefMasivoN"></b>
+              <button class="apef-btn" data-a="queda_si">Queda en el local</button>
+              <button class="apef-btn" data-a="queda_no">No queda</button>
+              <button class="apef-btn" data-a="excluir">Excluir</button>
+              <button class="apef-btn" data-a="incluir">Incluir</button>
+              <button class="apef-btn" data-a="revertir">Volver a BOX</button>
+            </div>
+            <button class="apef-btn" id="apefAgregar"><i class="fas fa-plus"></i> Agregar fila</button>
+          </header>
+          <div class="apef-grilla-wrap" id="apefGrillaWrap" tabindex="0"><table class="apef-t" id="apefGrilla"></table></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <aside id="apefPanel">
+    <header>
+      <div class="t" id="apefPanelTitulo"></div>
+      <div class="apef-seg" id="apefAlcance"><button data-a="caja" class="on">Caja</button><button data-a="local">Local</button></div>
+      <button class="apef-btn" id="apefPanelCerrar" title="Cerrar"><i class="fas fa-xmark"></i></button>
+    </header>
+    <div class="cuerpo" id="apefPanelCuerpo"></div>
+  </aside>
+
+  <div id="apefVisor">
+    <div class="barra">
+      <span id="apefVisorTitulo"></span><span class="esp"></span>
+      <button class="apef-btn" data-v="ant"><i class="fas fa-chevron-left"></i></button>
+      <button class="apef-btn" data-v="sig"><i class="fas fa-chevron-right"></i></button>
+      <button class="apef-btn" data-v="menos"><i class="fas fa-magnifying-glass-minus"></i></button>
+      <button class="apef-btn" data-v="mas"><i class="fas fa-magnifying-glass-plus"></i></button>
+      <button class="apef-btn" data-v="girar"><i class="fas fa-rotate-right"></i></button>
+      <button class="apef-btn" data-v="cerrar"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="lienzo"><img id="apefVisorImg" alt=""></div>
+  </div>
+
+  <div class="apef-modal" id="apefHist">
+    <div class="caja">
+      <header><span id="apefHistTitulo">Cambios</span><button class="apef-btn" data-cerrar>Cerrar</button></header>
+      <div class="cuerpo" id="apefHistCuerpo"></div>
+    </div>
+  </div>
+
+  <div class="apef-modal" id="apefNueva">
+    <div class="caja chica">
+      <header><span>Agregar fila a mano</span></header>
+      <div class="cuerpo">
+        <div class="apef-form">
+          <label>Local</label><select id="nvLocal"></select>
+          <label>Fecha de caja</label><input type="date" id="nvFecha">
+          <label>Caja</label><input type="text" id="nvCaja" maxlength="20">
+          <label>Turno</label><input type="text" id="nvTurno" maxlength="50">
+          <label>N° remesa</label><input type="text" id="nvNro" maxlength="50">
+          <label>Precinto</label><input type="text" id="nvPrecinto" maxlength="50">
+          <label id="nvMontoLbl">Monto</label><input type="text" id="nvMonto" inputmode="decimal">
+          <label class="soloUsd">Equiv. en pesos</label><input class="soloUsd" type="text" id="nvConv" inputmode="decimal">
+          <label>Observación</label><input type="text" id="nvObs" maxlength="255">
+          <label>Queda en el local</label><span><input type="checkbox" id="nvQueda"></span>
+        </div>
+      </div>
+      <footer><button class="apef-btn" data-cerrar>Cancelar</button><button class="apef-btn pri" id="nvGuardar">Agregar</button></footer>
+    </div>
+  </div>
+
+  <div id="apefToast"></div>
+
+  <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/apertura_ef.js') }}"></script>
+</body>
+</html>

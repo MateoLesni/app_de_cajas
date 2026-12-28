@@ -153,6 +153,11 @@
 
         <!-- Subitems con leve sangría -->
         <div class="nav-sub">
+          <a class="nav-item nav-sub-item {% if request.path == url_for('apertura_ef.apertura_ef_page') %}is-active{% endif %}"
+            href="{{ url_for('apertura_ef.apertura_ef_page') }}">
+            <span class="nav-dot" aria-hidden="true"></span>
+            Apertura de EF (editable)
+          </a>
           <a class="nav-item nav-sub-item {% if request.path == url_for('reporte_ap_efectivo_page') %}is-active{% endif %}"
             href="{{ url_for('reporte_ap_efectivo_page') }}">
             <span class="nav-dot" aria-hidden="true"></span>
