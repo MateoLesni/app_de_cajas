@@ -280,7 +280,8 @@ def can_edit(conn, local: str, caja: str, turno: str, fecha, user_level: int) ->
     - Si el LOCAL está AUDITADO: NADIE puede modificar (ni siquiera nivel 3).
     - Si el LOCAL está cerrado (por día): sólo nivel 3 puede modificar.
     - Si el LOCAL está abierto:
-        * Nivel 2 (o más) puede modificar aunque la CAJA esté cerrada.
+        * Nivel 3 a 9 (auditor y afines) NO puede modificar: solo lectura hasta que se cierre.
+        * Nivel 2 (y soporte 10+) puede modificar aunque la CAJA esté cerrada.
         * Nivel 1 sólo puede modificar con CAJA abierta (por turno).
     """
     f = _normalize_fecha(fecha)
@@ -293,7 +294,11 @@ def can_edit(conn, local: str, caja: str, turno: str, fecha, user_level: int) ->
     if is_local_closed(conn, local, f):
         return user_level >= 3
 
-    # Local abierto: L2+ puede modificar aunque la caja esté cerrada
+    # Local abierto: el auditor (3 a 9) solo mira; soporte (10+) sí puede
+    if 3 <= user_level < 10:
+        return False
+
+    # Local abierto: L2 (y soporte) puede modificar aunque la caja esté cerrada
     if user_level >= 2:
         return True
 
@@ -470,17 +475,10 @@ def read_scope_sql(alias: str = 't') -> str:
         operativo: ya podia EDITAR cajas abiertas pero no verlas). Solo afecta LECTURA:
         los permisos de escritura siguen en can_edit / require_edit_ctx, y el cierre de
         local sigue exigiendo todas las cajas cerradas.
-      - Nivel 3 (auditor): SOLO locales cerrados → AND CLOSED_LOCAL_SUBQUERY.
-    (CLOSED_BOX_SUBQUERY queda definido por si hay que volver atras.)
+      - Nivel 3+ (auditor): tambien sin filtro → ve los locales abiertos, pero no puede
+        modificarlos hasta que se cierren (lo bloquea can_edit).
+    (CLOSED_BOX_SUBQUERY y CLOSED_LOCAL_SUBQUERY quedan definidos por si hay que volver atras.)
     """
-    lvl = get_user_level()
-    # Soporte: ve TODO sin restricciones
-    if lvl >= 10:
-        return ""
-    if lvl >= 3:
-        # Auditor: solo locales cerrados
-        return f" AND {CLOSED_LOCAL_SUBQUERY.format(a=alias)}"
-    # Cajero y encargado: sin filtro adicional de lectura
     return ""
 
 def with_read_scope(alias='t'):
