@@ -511,8 +511,8 @@
         head: [['Fecha Sello', 'Locales'].concat(C.map((c) => c.t))],
         body: body, foot: [['Total', ''].concat(tot.map(fmt))],
         styles: { fontSize: 8.5, cellPadding: 1.6, lineColor: [203, 213, 225], lineWidth: 0.1 },
-        headStyles: { fillColor: [31, 41, 55], textColor: 255, halign: 'center' },
-        footStyles: { fillColor: [226, 232, 240], textColor: 20, fontStyle: 'bold', halign: 'right' },
+        headStyles: { fillColor: [191, 191, 191], textColor: 20, halign: 'center' },
+        footStyles: { fillColor: [217, 217, 217], textColor: 20, fontStyle: 'bold', halign: 'right' },
         columnStyles: C.reduce((o, c, i) => { o[i + 2] = { halign: 'right' }; return o; }, {}),
         theme: 'grid',
       });

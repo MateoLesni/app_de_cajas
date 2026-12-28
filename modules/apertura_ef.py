@@ -1019,8 +1019,8 @@ def apertura_ef_excel():
         conn.close()
 
     resumen, filas, usd = cuerpo["resumen"] or {"dias": [], "datos": {}, "segmentos": []}, cuerpo["filas"], divisa == "USD"
-    negrita, blanca = Font(bold=True), Font(bold=True, color="FFFFFF")
-    cabecera, corregido = PatternFill("solid", fgColor="1F2937"), PatternFill("solid", fgColor="FEF3C7")
+    negrita, blanca = Font(bold=True), Font(bold=True, color="000000")
+    cabecera, corregido = PatternFill("solid", fgColor="BFBFBF"), PatternFill("solid", fgColor="FEF3C7")
     fmt, fmt_fecha = '#,##0.00', "DD/MM/YYYY"
 
     def encabezar(ws, fila, titulos):
