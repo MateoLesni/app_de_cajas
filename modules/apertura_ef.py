@@ -26,7 +26,7 @@ from app import get_db_connection, login_required, role_min_required
 apertura_ef_bp = Blueprint("apertura_ef", __name__)
 
 NIVEL_MINIMO = 3
-LOCALES_EXCLUIDOS = {"Local_Test"}
+LOCALES_EXCLUIDOS = {"Local_Test", "Tostado", "Alma Cerrito"}
 SEGMENTO_2 = ["Nomade", "Polo House"]
 SEGMENTO_3 = ["Narda Sucre"]
 # Locales donde la remesa del turno noche del ultimo dia queda sin retirar: es solo la
